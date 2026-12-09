@@ -348,6 +348,18 @@ function createBootUi() {
       #wenilla-boot .tip { margin-top: 2.2rem; font-size: 14px; color: #c8b68a; min-height: 2.6em; font-style: italic;
         transition: opacity .5s ease; }
       #wenilla-boot .err { color: #ff7a6a; }
+      #wenilla-boot .actions { margin-top: 1.4rem; display: flex; gap: 1rem; justify-content: center; align-items: center;
+        flex-wrap: wrap; }
+      #wenilla-boot .actions[hidden] { display: none; }
+      #wenilla-boot .retry { font: 15px WowFriz, Georgia, serif; color: #fff3b0; cursor: pointer;
+        padding: .55rem 1.6rem; border: 1px solid #c8902a; border-radius: 6px;
+        background: linear-gradient(#8a2a0c, #4a1406); box-shadow: 0 0 0 1px #000, 0 0 14px rgba(255, 140, 40, .35); }
+      #wenilla-boot .retry:hover, #wenilla-boot .retry:focus-visible { background: linear-gradient(#a8360f, #5c1a08); outline: none;
+        box-shadow: 0 0 0 1px #000, 0 0 18px rgba(255, 170, 60, .6); }
+      #wenilla-boot .retry:disabled { opacity: .6; cursor: default; }
+      #wenilla-boot .report { font-size: 13px; color: #c8b68a; }
+      #wenilla-boot .report:hover, #wenilla-boot .report:focus-visible { color: #ffd25a; }
+      #wenilla-boot .hint { margin-top: .8rem; font-size: 12px; color: #8a7a5c; }
       @keyframes wboot-slide { 0% { margin-left: 0 } 50% { margin-left: 72% } 100% { margin-left: 0 } }
       @keyframes wboot-spin { to { transform: rotate(360deg) } }
       @keyframes wboot-rise { 0% { transform: translateY(0); opacity: 0 } 10% { opacity: .9 }
@@ -364,6 +376,10 @@ function createBootUi() {
       <div class="bar"><i></i></div>
       <div class="data"></div>
       <div class="tip"></div>
+      <div class="actions" hidden>
+        <button type="button" class="retry">Try again</button>
+        <a class="report" target="_blank" rel="noopener" hidden>Report a problem</a>
+      </div>
     </div>`;
   const embers = root.querySelector('.embers');
   for (let i = 0; i < 26; i++) {
@@ -426,12 +442,41 @@ function createBootUi() {
       barEl.classList.add('pulse');
     },
     fail(text) {
+      if (gone) return;
       clearTimeout(timeout);
       barEl.remove();
       dataEl.remove();
       clearInterval(tipTimer);
+      tipEl.remove();
       stageEl.className = 'err';
       stageEl.textContent = text;
+      if (navigator.onLine === false) {
+        const hint = document.createElement('div');
+        hint.className = 'hint';
+        hint.textContent = 'You seem to be offline. Check your connection, then try again.';
+        stageEl.after(hint);
+      }
+      const actions = root.querySelector('.actions');
+      const retry = root.querySelector('.retry');
+      actions.hidden = false;
+      retry.addEventListener('click', async () => {
+        retry.disabled = true;
+        retry.textContent = 'Retrying…';
+        // A damaged module in Cache Storage would fail the same way on every reload: drop it so
+        // the retry downloads a fresh copy. The data files are plain HTTP cache and refetch as needed.
+        try {
+          if (self.caches) await caches.delete(WASM_CACHE);
+        } catch (_) {}
+        location.reload();
+      });
+      retry.focus();
+      // config.json "report": a feedback form link. Empty means no link is shown.
+      const reportUrl = typeof CFG.report === 'string' ? CFG.report.trim() : '';
+      if (/^https?:[/][/]/i.test(reportUrl)) {
+        const report = root.querySelector('.report');
+        report.href = reportUrl;
+        report.hidden = false;
+      }
     },
     armTimeout(ms) {
       timeout = setTimeout(() => this.hide(), ms);
