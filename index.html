@@ -5,6 +5,15 @@
 <style>
   html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #000; }
   #benilla { display: block; width: 100vw; height: 100vh; }
+  /* Full screen toggle: small and faint in the top-right corner so it stays out of the game's
+     own UI, brighter on hover/focus. Sits above the loading overlay (z-index 20) so it works
+     while the game loads too. platform.js sets its label and hides it if unsupported. */
+  #fullscreen-toggle { position: fixed; top: .5rem; right: .5rem; z-index: 25;
+    padding: .25rem .6rem; font: 12px system-ui, sans-serif; color: #f0d890;
+    background: rgba(20, 14, 6, .7); border: 1px solid #6b5426; border-radius: 4px;
+    cursor: pointer; opacity: .55; transition: opacity .15s; }
+  #fullscreen-toggle:hover, #fullscreen-toggle:focus-visible { opacity: 1; }
+  #fullscreen-toggle[hidden] { display: none; }
 </style>
 <script>
   // Sound: the browser suspends any AudioContext created before the first user gesture (autoplay
@@ -59,6 +68,7 @@
   }
 </script>
 <canvas id="benilla"></canvas>
+<button id="fullscreen-toggle" type="button" title="Toggle full screen (Esc, Tab and Ctrl+W stay in the game; hold Esc to leave)">full screen</button>
 <script>
   // Dev page: allow `?user=&pass=&char=` links to log in. A hosting page that fetched the
   // credentials itself sets `window.__wenilla_env = {user, pass, host}` here instead, and the
@@ -77,9 +87,15 @@
   // (`wasi_stubs.js`'s own header) can only zero a WASI caller's out-pointers once the module's
   // linear memory exists to write into, and `init()` is what creates it.
   // Durable settings storage (the saved pick lives in localStorage): dynamic, unawaited, never
-  // load-bearing — see web/platform.js.
+  // load-bearing — see web/platform.js. The same module wires the full screen button, which
+  // also locks Esc/Tab/Ctrl+W to the game while in full screen.
   import('./platform.js')
-    .then(({ requestPersistentStorage }) => requestPersistentStorage())
+    .then(({ requestPersistentStorage, installFullscreenToggle }) => {
+      installFullscreenToggle(document.getElementById('fullscreen-toggle'), {
+        focusTarget: document.getElementById('benilla'),
+      });
+      return requestPersistentStorage();
+    })
     .catch((e) => console.warn('platform.js:', e));
   // The JavaScript bridge (web/bridge.js, `window.wenilla` in the console): live game state
   // out, commands in, the hidden-tab keepalive. Dynamic, never load-bearing. `?bridge=hud` /
