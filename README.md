@@ -26,6 +26,7 @@ game data as compressed bundles, and the few page files that load them.
 | `snippets/` | A small JavaScript helper that the WebAssembly toolchain emits alongside the engine. |
 | `vendor/` | pako, the gzip decompressor the bundle layer needs for its synchronous reads, with its licence. |
 | `index.html` | **The page.** The canvas, and the patch that resumes audio on the first click or key press, since browsers keep sound suspended until the player interacts. |
+| `gpucheck.js` | **The browser check.** Before anything large is downloaded, asks for WebGPU; without it, shows a page that explains why and points to Chrome or Edge, with a "Try anyway" button (`?gpucheck=0` skips the check). |
 | `boot.js` | **The loader and the loading screen you see first.** Downloads and unpacks the engine, shows the progress bar and the "Starting…" steps, and relays the game's own progress back to the page. |
 | `bundles.js` | **The asset layer.** Answers every file the game asks for out of the bundles, fetches each group when its moment arrives, keeps bundles in Cache Storage so a repeat visit downloads nothing, and drops a map's data from memory once the run has left it. |
 | `bundles.json` | The bundle manifest: every bundle, its group, and the moment that group loads. |

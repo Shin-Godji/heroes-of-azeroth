@@ -79,6 +79,7 @@
   import init from './wenilla.js';
   import { bind } from './wasi_stubs.js';
   import { boot } from './boot.js';
+  import { ensureWebGPU } from './gpucheck.js';
   // `boot(init)` is the loading overlay + parallel data prefetch (see boot.js's header); it calls
   // `init()` with a byte-counted Response, and `init()` instantiates the wasm module, which runs
   // `#[wasm_bindgen(start)] start()` as part of instantiation (`wenilla/src/lib.rs`) — that's the
@@ -108,6 +109,8 @@
       }
     })
     .catch((e) => console.warn('bridge.js:', e));
+  // No WebGPU, no game: say so before boot() starts the ~75 MB download (gpucheck.js).
+  await ensureWebGPU();
   const w = await boot(init);
   bind(w.memory);
 </script>
